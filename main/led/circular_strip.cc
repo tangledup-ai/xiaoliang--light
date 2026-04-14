@@ -49,7 +49,8 @@ CircularStrip::~CircularStrip() {
 }
 
 
-void CircularStrip::SetAllColor(StripColor color) {
+void CircularStrip::SetAllColor(StripColor color, bool override_mode) {
+    if (override_mode) override_mode_ = true;
     std::lock_guard<std::mutex> lock(mutex_);
     esp_timer_stop(strip_timer_);
     for (int i = 0; i < max_leds_; i++) {
@@ -59,7 +60,8 @@ void CircularStrip::SetAllColor(StripColor color) {
     led_strip_refresh(led_strip_);
 }
 
-void CircularStrip::SetSingleColor(uint8_t index, StripColor color) {
+void CircularStrip::SetSingleColor(uint8_t index, StripColor color, bool override_mode) {
+    if (override_mode) override_mode_ = true;
     std::lock_guard<std::mutex> lock(mutex_);
     esp_timer_stop(strip_timer_);
     colors_[index] = color;
@@ -67,7 +69,8 @@ void CircularStrip::SetSingleColor(uint8_t index, StripColor color) {
     led_strip_refresh(led_strip_);
 }
 
-void CircularStrip::SetMultiColors(const std::vector<StripColor>& colors) {
+void CircularStrip::SetMultiColors(const std::vector<StripColor>& colors, bool override_mode) {
+    if (override_mode) override_mode_ = true;
     std::lock_guard<std::mutex> lock(mutex_);
     esp_timer_stop(strip_timer_);
     int count = std::min(max_leds_, static_cast<int>(colors.size()));
@@ -78,7 +81,8 @@ void CircularStrip::SetMultiColors(const std::vector<StripColor>& colors) {
     led_strip_refresh(led_strip_);
 }
 
-void CircularStrip::Blink(StripColor color, int interval_ms) {
+void CircularStrip::Blink(StripColor color, int interval_ms, bool override_mode) {
+    if (override_mode) override_mode_ = true;
     for (int i = 0; i < max_leds_; i++) {
         colors_[i] = color;
     }
@@ -117,7 +121,8 @@ void CircularStrip::FadeOut(int interval_ms) {
     });
 }
 
-void CircularStrip::Breathe(StripColor low, StripColor high, int interval_ms) {
+void CircularStrip::Breathe(StripColor low, StripColor high, int interval_ms, bool override_mode) {
+    if (override_mode) override_mode_ = true;
     StartStripTask(interval_ms, [this, low, high]() {
         static bool increase = true;
         static StripColor color = low;
@@ -155,7 +160,8 @@ void CircularStrip::Breathe(StripColor low, StripColor high, int interval_ms) {
     });
 }
 
-void CircularStrip::Scroll(StripColor low, StripColor high, int length, int interval_ms) {
+void CircularStrip::Scroll(StripColor low, StripColor high, int length, int interval_ms, bool override_mode) {
+    if (override_mode) override_mode_ = true;
     for (int i = 0; i < max_leds_; i++) {
         colors_[i] = low;
     }
@@ -174,6 +180,13 @@ void CircularStrip::Scroll(StripColor low, StripColor high, int length, int inte
         led_strip_refresh(led_strip_);
         offset = (offset + 1) % max_leds_;
     });
+}
+
+void CircularStrip::SetOverrideMode(bool override_mode) {
+    override_mode_ = override_mode;
+    if (!override_mode_) {
+        OnStateChanged();
+    }
 }
 
 void CircularStrip::StartStripTask(int interval_ms, std::function<void()> cb) {
@@ -195,6 +208,9 @@ void CircularStrip::SetBrightness(uint8_t default_brightness, uint8_t low_bright
 }
 
 void CircularStrip::OnStateChanged() {
+    if (override_mode_) {
+        return;
+    }
     auto& app = Application::GetInstance();
     auto device_state = app.GetDeviceState();
     switch (device_state) {
@@ -219,12 +235,12 @@ void CircularStrip::OnStateChanged() {
         }
         case kDeviceStateListening:
         case kDeviceStateAudioTesting: {
-            StripColor color = { default_brightness_, low_brightness_, low_brightness_ };
+            StripColor color = { default_brightness_, default_brightness_, low_brightness_ };
             SetAllColor(color);
             break;
         }
         case kDeviceStateSpeaking: {
-            StripColor color = { low_brightness_, default_brightness_, low_brightness_ };
+            StripColor color = { default_brightness_, low_brightness_, default_brightness_ };
             SetAllColor(color);
             break;
         }

@@ -518,6 +518,9 @@ choice BOARD_TYPE
     config BOARD_TYPE_JIUCHUAN
         bool "九川智能"
         depends on IDF_TARGET_ESP32S3
+    config BOARD_TYPE_LIANGJI_LIGHT
+        bool "量迹科技灯光"
+        depends on IDF_TARGET_ESP32S3
     config BOARD_TYPE_LABPLUS_MPYTHON_V3
         bool "labplus mpython_v3 board"
         depends on IDF_TARGET_ESP32S3
@@ -952,5 +955,9 @@ menu "TAIJIPAI_S3_CONFIG"
     help
         启动双声道
 endmenu
+
+# 自动为需要WebSocket的板子启用HTTPD WS支持
+config HTTPD_WS_SUPPORT
+    default y if BOARD_TYPE_LIANGJI_LIGHT || BOARD_TYPE_OTTO_ROBOT || BOARD_TYPE_ELECTRON_BOT || BOARD_TYPE_JIUCHUAN
 
 endmenu

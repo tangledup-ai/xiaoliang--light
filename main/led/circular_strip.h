@@ -23,12 +23,13 @@ public:
 
     void OnStateChanged() override;
     void SetBrightness(uint8_t default_brightness, uint8_t low_brightness);
-    void SetAllColor(StripColor color);
-    void SetSingleColor(uint8_t index, StripColor color);
-    void SetMultiColors(const std::vector<StripColor>& colors);
-    void Blink(StripColor color, int interval_ms);
-    void Breathe(StripColor low, StripColor high, int interval_ms);
-    void Scroll(StripColor low, StripColor high, int length, int interval_ms);
+    void SetAllColor(StripColor color, bool override_mode = false);
+    void SetSingleColor(uint8_t index, StripColor color, bool override_mode = false);
+    void SetMultiColors(const std::vector<StripColor>& colors, bool override_mode = false);
+    void Blink(StripColor color, int interval_ms, bool override_mode = false);
+    void Breathe(StripColor low, StripColor high, int interval_ms, bool override_mode = false);
+    void Scroll(StripColor low, StripColor high, int length, int interval_ms, bool override_mode = false);
+    void SetOverrideMode(bool override_mode);
 
 private:
     std::mutex mutex_;
@@ -43,6 +44,7 @@ private:
 
     uint8_t default_brightness_ = DEFAULT_BRIGHTNESS;
     uint8_t low_brightness_ = LOW_BRIGHTNESS;
+    bool override_mode_ = false;
 
     void StartStripTask(int interval_ms, std::function<void()> cb);
     void Rainbow(StripColor low, StripColor high, int interval_ms);
